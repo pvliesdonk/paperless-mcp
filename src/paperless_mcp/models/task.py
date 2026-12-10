@@ -35,15 +35,12 @@ class TaskStatus(StrEnum):
 
 
 class TaskType(StrEnum):
-    """Kinds of background work Paperless records in ``/api/tasks/``.
+    """Background task kinds. Paperless 2.x records only a subset."""
 
-    These are payload version 10 spellings. On version 9 fallback, the HTTP
-    boundary translates the filter to task_name and maps sanity_check to
-    check_sanity and llm_index to llmindex_update. Not every task kind exists
-    on Paperless 2.x. See
-    ``docs/design/reference/paperless-bulk-edit-indexing.md``.
-    """
-
+    # Use payload version 10 spellings here. For /api/tasks/ on version 9,
+    # the HTTP boundary translates the filter to task_name and maps
+    # sanity_check to check_sanity and llm_index to llmindex_update.
+    # See docs/design/reference/paperless-bulk-edit-indexing.md.
     CONSUME_FILE = "consume_file"
     TRAIN_CLASSIFIER = "train_classifier"
     SANITY_CHECK = "sanity_check"
