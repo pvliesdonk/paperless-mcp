@@ -74,18 +74,22 @@ async def test_list_tasks_forwards_task_type(mock_client: Any) -> None:
     assert kwargs["task_type"] is TaskType.BULK_UPDATE
 
 
-def test_list_tasks_exposes_task_type_choices(mock_client: Any) -> None:
+@pytest.mark.asyncio
+async def test_list_tasks_exposes_task_type_choices(mock_client: Any) -> None:
     mcp = FastMCP("test")
     ctx = ToolContext(client=mock_client, default_page_size=25, public_url="")
     tasks_mod.register(mcp, ctx)
-    tools = {t.name: t for t in asyncio.run(mcp.list_tools())}
-    schema = tools["list_tasks"].parameters
+    async with Client(mcp) as c:
+        tools = {t.name: t for t in await c.list_tools()}
+    schema = tools["list_tasks"].input_schema
     assert "task_type" in schema["properties"]
     # Every upstream task type is offered, not just the one bulk edits queue.
     # The enum is inlined into the property's anyOf, beside the null variant.
     variants = schema["properties"]["task_type"]["anyOf"]
-    enum_values = {value for variant in variants for value in variant.get("enum", ())}
-    assert enum_values == {member.value for member in TaskType}
+    enum_schema = next(variant for variant in variants if "enum" in variant)
+    assert set(enum_schema["enum"]) == {member.value for member in TaskType}
+    assert "/api/" not in enum_schema["description"]
+    assert "docs/" not in enum_schema["description"]
 
 
 @pytest.mark.asyncio
