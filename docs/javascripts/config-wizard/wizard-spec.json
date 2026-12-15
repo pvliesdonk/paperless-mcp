@@ -345,7 +345,8 @@
           "both"
         ]
       },
-      "dockerVolume": "/etc/paperless-mcp/tokens.toml"
+      "dockerVolume": "/etc/paperless-mcp/tokens.toml",
+      "dockerVolumeReadOnly": true
     },
     {
       "id": "bearer_default_subject",
