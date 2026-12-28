@@ -176,9 +176,10 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       # Advisory bookkeeping for the cut, independent of artifact publication.
-      # Stable trunk only: branch releases and rcs cannot consume trunk packages.
-      # The versioned title makes retries resume this cut, never the next one.
-      - name: Close the current package milestone
+      # Stable trunk only: branch releases and rcs cannot close trunk packages.
+      # Closes each package done by this tag's commit, at any ordinal; the
+      # tag-time bound keeps a retry from crediting this cut with later work.
+      - name: Close finished package milestones
         if: >-
           steps.release.outputs.is_prerelease != 'true' &&
           github.event.pull_request.base.ref == github.event.repository.default_branch
@@ -353,7 +354,7 @@ jobs:
         run: gh release edit ${{ steps.release.outputs.tag }} --latest=false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: "0.6"
 
@@ -364,7 +365,7 @@ jobs:
         run: uv build
 
       - name: Generate SBOM
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c  # v0.24.3
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56  # v0.24.4
         with:
           path: .
           format: cyclonedx-json
@@ -494,7 +495,7 @@ jobs:
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4
 
       - name: Log in to Container Registry
-        uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6  # v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
@@ -647,7 +648,7 @@ jobs:
           push-to-registry: true
 
       - name: Generate SBOM for Docker image
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c  # v0.24.3
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56  # v0.24.4
         with:
           image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build-push.outputs.digest }}
           format: cyclonedx-json

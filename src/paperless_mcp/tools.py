@@ -1,0 +1,74 @@
+"""Tool registrations for Paperless MCP.
+
+Docstrings here are model-facing wire text; what belongs in one is
+decided by the ``writing-model-facing-text`` skill on the evidence in
+``docs/design/reference/mcp-model-facing-text.md``.
+
+See FastMCP tool docs: https://gofastmcp.com/servers/tools
+"""
+
+from __future__ import annotations
+
+import logging
+
+from fastmcp import FastMCP
+from fastmcp.dependencies import Depends
+from fastmcp_pvl_core import tool_boundary
+
+from paperless_mcp._server_deps import get_service
+from paperless_mcp.domain import Service
+
+logger = logging.getLogger(__name__)
+
+
+def register_tools(mcp: FastMCP) -> None:
+    """Register all domain tools on *mcp*.
+
+    FastMCP tool reference: https://gofastmcp.com/servers/tools
+    """
+    # Configuration at registration time: ``config_for(mcp)`` (from
+    # ``paperless_mcp._server_deps``) returns the ProjectConfig the
+    # server was built from — a caller-supplied one included — for a
+    # subsystem that must exist before its tools register (a jobs backend,
+    # an upstream client, a parameter default).  In a handler, take it as
+    # ``config: ProjectConfig = Depends(get_config)`` next to the service.
+    # Reading environment variables here instead silently disagrees with a
+    # config passed to ``make_server``.
+
+    # Pattern: declare domain args, take the shared service via ``Depends``,
+    # return a JSON-serialisable value; see
+    # https://gofastmcp.com/servers/tools#async-tools for async + DI.  The
+    # docstring is the description the model reads when it chooses a tool
+    # (the ``writing-model-facing-text`` skill says what belongs there);
+    # notes for developers go in comments like this one.
+    #
+    # ``@tool_boundary`` goes under ``@mcp.tool`` on every tool: an exception
+    # that is not a ``ToolError`` becomes one logged server fault instead of
+    # reaching FastMCP's own handler.  Raise ``ToolError(msg,
+    # log_level=logging.INFO)`` for an outcome the model can act on; the
+    # ``designing-tool-outcomes`` skill classifies each case, and
+    # ``tests/test_tool_outcomes.py`` fails a tool registered without it.
+    @mcp.tool(annotations={"title": "Ping", "read_only_hint": True})
+    @tool_boundary
+    async def ping(service: Service = Depends(get_service)) -> str:
+        """Check that the service is alive; returns `pong`."""
+        return await service.ping()
+
+    # Optional: attach Lucide-compatible SVG/PNG/ICO/JPEG icons to tools.
+    # Drop files into src/paperless_mcp/static/icons/, lift the imports
+    # and the STATIC constant to module level, and pick one of the patterns
+    # below.
+    #
+    # (At module level, above this function:)
+    # from pathlib import Path
+    # from fastmcp_pvl_core import make_icon, register_tool_icons
+    # STATIC = Path(__file__).parent / "static" / "icons"
+    #
+    # Bulk (call here at the end of register_tools, after all @mcp.tool defs;
+    # rename the mapping to your tool→file pairs):
+    # register_tool_icons(mcp, {"ping": "ping.svg"}, static_dir=STATIC)
+    #
+    # Per-tool decoration (replace the @mcp.tool line above and keep
+    # @tool_boundary under it; preserve the existing annotations to avoid
+    # losing read_only_hint / etc.):
+    # @mcp.tool(icons=[make_icon(STATIC / "ping.svg")], annotations={"title": "Ping", "read_only_hint": True})
